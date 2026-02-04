@@ -24,7 +24,7 @@ public class Destination {
 
     @Column(length = 2000)    // Allows longer text
     private String description;
-
+    private String imageUrl;
     /**
      * One Destination has Many Tour Packages.
      * mappedBy = "destination" refers to the field in TourPackage.java.

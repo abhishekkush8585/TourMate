@@ -7,31 +7,46 @@ import { loadStripe } from "@stripe/stripe-js";
 import { Elements } from "@stripe/react-stripe-js";
 import CheckoutForm from './CheckoutForm';
 
-// Load key from .env file
-const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY);
+// 🔑 Load Stripe publishable key (Vite)
+const stripePromise = loadStripe(
+  import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY
+);
 
 const BookingModal = ({ tourPackage, onClose }) => {
     const [step, setStep] = useState(1);
     const [clientSecret, setClientSecret] = useState("");
     const navigate = useNavigate();
 
+    // STEP 1 → Create PaymentIntent
     const handleInitializePayment = async () => {
         const userId = getUserId();
+
         if (!userId) {
             toast.error("Please login to book.");
             navigate('/login');
             return;
         }
 
+        if (!import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY) {
+            toast.error("Stripe is not configured");
+            return;
+        }
+
         const loader = toast.loading("Initializing secure payment...");
+
         try {
-            const response = await bookingApi.post('/payments/create-intent', {
-                amount: tourPackage.price
-            });
-            
+            const response = await bookingApi.post(
+                '/payments/create-intent',
+                {
+                    // ✅ Stripe expects smallest currency unit (paise)
+                    amount: tourPackage.price * 100
+                }
+            );
+
             setClientSecret(response.data.clientSecret);
             toast.dismiss(loader);
-            setStep(2); 
+            setStep(2); // Move to payment UI
+
         } catch (error) {
             toast.dismiss(loader);
             toast.error("Could not start payment.");
@@ -39,65 +54,119 @@ const BookingModal = ({ tourPackage, onClose }) => {
         }
     };
 
+    // STEP 3 → Save Booking after successful payment
     const handleBookingSuccess = async () => {
         const userId = getUserId();
-        
+
         try {
-            setStep(3); 
-            
+            setStep(3);
+
             await bookingApi.post('/bookings', {
                 userId: userId,
                 packageId: tourPackage.id,
                 status: 'CONFIRMED'
             });
-            
+
             toast.success("Payment Successful!");
-            
+
             setTimeout(() => {
                 onClose();
                 navigate('/my-bookings');
-            }, 2500);
+            }, 2000);
 
         } catch (error) {
-            toast.error("Booking save failed. Contact support.");
+            toast.error("Booking save failed.");
+            console.error(error);
         }
     };
 
     return (
         <div className="modal-overlay">
             <div className="card modal-card">
+
+                {/* STEP 1: Confirm Booking */}
                 {step === 1 && (
                     <>
                         <h2>Confirm Booking</h2>
-                        <div className="summary" style={{margin: '20px 0', padding: '15px', background: '#f8fafc', borderRadius: '8px'}}>
+
+                        <div
+                            className="summary"
+                            style={{
+                                margin: '20px 0',
+                                padding: '15px',
+                                background: '#f8fafc',
+                                borderRadius: '8px'
+                            }}
+                        >
                             <p><strong>Package:</strong> {tourPackage.packageName}</p>
-                            <div style={{marginTop: '10px', fontSize: '1.2rem', fontWeight: 'bold', color: '#2563eb'}}>
+                            <p><strong>Duration:</strong> {tourPackage.duration}</p>
+                            <p><strong>Dates:</strong> {tourPackage.startDate} → {tourPackage.endDate}</p>
+
+                            <div
+                                style={{
+                                    marginTop: '10px',
+                                    fontSize: '1.2rem',
+                                    fontWeight: 'bold',
+                                    color: '#2563eb'
+                                }}
+                            >
                                 Total: ₹{tourPackage.price}
                             </div>
                         </div>
+
                         <div className="modal-actions">
-                            <button className="btn-secondary" onClick={onClose}>Cancel</button>
-                            <button className="btn-primary" onClick={handleInitializePayment}>Proceed to Pay</button>
+                            <button className="btn-secondary" onClick={onClose}>
+                                Cancel
+                            </button>
+                            <button
+                                className="btn-primary"
+                                onClick={handleInitializePayment}
+                            >
+                                Proceed to Pay
+                            </button>
                         </div>
                     </>
                 )}
 
+                {/* STEP 2: Stripe Payment */}
                 {step === 2 && clientSecret && (
                     <>
-                        <h3 style={{marginBottom: '20px'}}>Secure Payment</h3>
-                        <Elements stripe={stripePromise} options={{ clientSecret }}>
+                        <h3 style={{ marginBottom: '20px' }}>
+                            Secure Payment
+                        </h3>
+
+                        <Elements
+                            stripe={stripePromise}
+                            options={{ clientSecret }}
+                        >
                             <CheckoutForm onSuccess={handleBookingSuccess} />
                         </Elements>
-                        <button className="btn-secondary" onClick={() => setStep(1)} style={{width: '100%', marginTop: '15px'}}>Cancel</button>
+
+                        <button
+                            className="btn-secondary"
+                            onClick={() => setStep(1)}
+                            style={{ width: '100%', marginTop: '15px' }}
+                        >
+                            Cancel
+                        </button>
                     </>
                 )}
 
+                {/* STEP 3: Success */}
                 {step === 3 && (
-                    <div style={{textAlign: 'center', padding: '40px 20px'}}>
-                        <h2 style={{color: '#10b981', fontSize: '3rem'}}>🎉</h2>
+                    <div
+                        style={{
+                            textAlign: 'center',
+                            padding: '40px 20px'
+                        }}
+                    >
+                        <h2 style={{ color: '#10b981', fontSize: '3rem' }}>
+                            🎉
+                        </h2>
                         <h3>Booking Confirmed!</h3>
                     </div>
                 )}
+
             </div>
         </div>
     );

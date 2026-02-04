@@ -1,10 +1,18 @@
 package com.travel.catalog.entity;
 
-import jakarta.persistence.*;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import java.math.BigDecimal;
 
 @Data
 @NoArgsConstructor
@@ -22,7 +30,11 @@ public class TourPackage {
     
     private BigDecimal price;       // e.g., 1200.50
     private Integer availableSlots; // e.g., 20
-
+    
+    private LocalDate startDate;
+    private LocalDate endDate;
+    
+    private String imageUrl;
     /**
      * Many Packages belong to One Destination.
      * JoinColumn creates a foreign key column 'destination_id' in the database.

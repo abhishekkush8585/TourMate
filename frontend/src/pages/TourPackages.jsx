@@ -9,7 +9,7 @@ const TourPackages = () => {
   const [loading, setLoading] = useState(true);
   const [selectedPackage, setSelectedPackage] = useState(null);
 
-  // NEW STATES
+  // Filters
   const [sortOrder, setSortOrder] = useState('default');
   const [minPrice, setMinPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
@@ -19,10 +19,12 @@ const TourPackages = () => {
   useEffect(() => {
     const fetchPackages = async () => {
       try {
-        const response = await catalogApi.get(`/packages/destination/${destinationId}`);
+        const response = await catalogApi.get(
+          `/packages/destination/${destinationId}`
+        );
         setPackages(response.data);
       } catch (error) {
-        console.error("Error", error);
+        console.error('Error fetching packages', error);
       } finally {
         setLoading(false);
       }
@@ -31,7 +33,7 @@ const TourPackages = () => {
     if (destinationId) fetchPackages();
   }, [destinationId]);
 
-  // FILTER + SORT LOGIC
+  // Filter + Sort
   const filteredAndSortedPackages = packages
     .filter(pkg => {
       const price = Number(pkg.price);
@@ -57,7 +59,7 @@ const TourPackages = () => {
         </button>
       </div>
 
-      {/* FILTER BAR */}
+      {/* Filter Bar */}
       <div className="filter-bar">
         <select
           value={sortOrder}
@@ -86,16 +88,34 @@ const TourPackages = () => {
         />
       </div>
 
-      {/* Content */}
       {loading && <p>Loading packages...</p>}
 
+      {/* Packages Grid */}
       <div className="grid">
         {filteredAndSortedPackages.map((pkg) => (
           <div key={pkg.id} className="card">
+
+            {/* 📸 Package Image */}
+            {pkg.imageUrl && (
+              <img
+                src={pkg.imageUrl}
+                alt={pkg.packageName}
+                className="package-image"
+              />
+            )}
+
             <h3>{pkg.packageName}</h3>
 
             <p className="card-meta">Duration: {pkg.duration}</p>
-            <p className="card-meta">Available Slots: {pkg.availableSlots}</p>
+
+            {/* 📅 Dates */}
+            <p className="card-meta">
+              Start: {pkg.startDate} | End: {pkg.endDate}
+            </p>
+
+            <p className="card-meta">
+              Available Slots: {pkg.availableSlots}
+            </p>
 
             <div className="package-price">₹{pkg.price}</div>
 
@@ -109,6 +129,7 @@ const TourPackages = () => {
         ))}
       </div>
 
+      {/* Booking Modal */}
       {selectedPackage && (
         <BookingModal
           tourPackage={selectedPackage}

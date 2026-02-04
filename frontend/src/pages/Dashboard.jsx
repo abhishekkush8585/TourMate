@@ -30,7 +30,7 @@ const Dashboard = () => {
   };
 
   const filteredDestinations = destinations.filter((dest) =>
-    dest.country.toLowerCase().includes(searchQuery.toLowerCase()),
+    dest.country.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   return (
@@ -86,6 +86,16 @@ const Dashboard = () => {
           {filteredDestinations.length > 0 ? (
             filteredDestinations.map((dest) => (
               <div key={dest.id} className="card">
+
+                {/* ✅ NEW: Destination Image */}
+                {dest.imageUrl && (
+                  <img
+                    src={dest.imageUrl}
+                    alt={dest.name}
+                    className="card-image"
+                  />
+                )}
+
                 <div className="card-body">
                   <h3>{dest.name}</h3>
 

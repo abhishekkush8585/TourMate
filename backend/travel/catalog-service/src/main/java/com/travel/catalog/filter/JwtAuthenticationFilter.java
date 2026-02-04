@@ -31,6 +31,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             @NonNull FilterChain filterChain
     ) throws ServletException, IOException {
 
+        String requestPath = request.getRequestURI();
+
+        // 🔥🔥🔥 IMPORTANT: SKIP JWT FILTER FOR STATIC IMAGES
+        if (requestPath.startsWith("/images/")) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
         final String authHeader = request.getHeader("Authorization");
         final String jwt;
         final String userEmail;
@@ -44,28 +52,31 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         jwt = authHeader.substring(7);
         userEmail = jwtService.extractUsername(jwt);
 
-        // 2. Validate Token (Without Database)
+        // 2. Validate Token (Stateless)
         if (userEmail != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            
-            // We check if the signature is correct
+
             if (jwtService.isTokenValid(jwt)) {
 
-                // 3. Extract Role (Assuming it's in the token, or default to USER)
-                // Note: For now, we are hardcoding a role or extracting it if your JwtService supports it.
-                // If your token generator didn't put roles in, we might need to fix that later.
-                String role = jwtService.extractRole(jwt); 
-                List<SimpleGrantedAuthority> authorities = Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + role));
+                // 3. Extract Role from JWT
+                String role = jwtService.extractRole(jwt);
+                List<SimpleGrantedAuthority> authorities =
+                        Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + role));
 
-                UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
-                        userEmail,
-                        null,
-                        authorities
+                UsernamePasswordAuthenticationToken authToken =
+                        new UsernamePasswordAuthenticationToken(
+                                userEmail,
+                                null,
+                                authorities
+                        );
+
+                authToken.setDetails(
+                        new WebAuthenticationDetailsSource().buildDetails(request)
                 );
 
-                authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                 SecurityContextHolder.getContext().setAuthentication(authToken);
             }
         }
+
         filterChain.doFilter(request, response);
     }
 }
